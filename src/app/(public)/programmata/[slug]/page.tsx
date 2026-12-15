@@ -52,7 +52,9 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
   const lead = [
     `Το «${name}» είναι ${family.label} για επιχειρήσεις${p.fundingRate != null ? ` με επιδότηση έως ${p.fundingRate}%` : ''}${p.amount && p.amount.includes('€') ? ` (${p.amount})` : ''}.`,
     who ? `Απευθύνεται σε: ${who.charAt(0).toLowerCase()}${who.slice(1)}.` : '',
-    p.deadline ? `Οι αιτήσεις υποβάλλονται έως ${p.deadline}.` : 'Η πρόσκληση είναι ανοιχτή.',
+    p.upcoming
+      ? (p.startDate ? `Οι αιτήσεις αναμένεται να ξεκινήσουν στις ${p.startDate}.` : 'Η πρόσκληση αναμένεται — οι ημερομηνίες υποβολής δεν έχουν ανακοινωθεί ακόμη.')
+      : p.deadline ? `Οι αιτήσεις υποβάλλονται έως ${p.deadline}.` : 'Η πρόσκληση είναι ανοιχτή.',
     p.region ? `Περιοχή: ${p.region}.` : '',
   ].filter(Boolean).join(' ')
   const overviewParas = (cms?.overview || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean)
@@ -81,9 +83,11 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
           <h1>{cms?.heroTitle || p.title}{p.amount && p.amount !== '—' ? <> <span className="amount">{p.amount}</span></> : null}</h1>
           {cms?.heroSubtitle && <p style={{ marginTop: 14, fontSize: 17, color: 'rgba(255,255,255,.85)', maxWidth: '54ch' }}>{cms.heroSubtitle}</p>}
           <div className="meta">
-            {p.deadline
-              ? <span className="pill pill-date">Υποβολές έως <time dateTime={p.deadlineIso ?? undefined}>{p.deadline}</time></span>
-              : p.deadlineOpen ? <span className="pill pill-open">Ανοιχτή πρόσκληση</span> : null}
+            {p.upcoming
+              ? <span className="pill pill-open">Αναμένεται{p.startDate ? ` — υποβολές από ${p.startDate}` : ''}</span>
+              : p.deadline
+                ? <span className="pill pill-date">Υποβολές έως <time dateTime={p.deadlineIso ?? undefined}>{p.deadline}</time></span>
+                : p.deadlineOpen ? <span className="pill pill-open">Ανοιχτή πρόσκληση</span> : null}
             {p.region && <span className="pill pill-region">{p.region}</span>}
             {p.amountNote && <span className="pill">{p.amountNote}</span>}
             <span className="pill">Ενημερώθηκε <time dateTime={p.updatedIso}>{p.updated}</time></span>
@@ -122,12 +126,14 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
               <div className="body">
                 <dl>
                   <dt>Προθεσμία</dt>
-                  <dd>{p.deadline ? p.deadline : <span className="ptag ptag-open">Ανοιχτή πρόσκληση</span>}</dd>
+                  <dd>{p.upcoming
+                    ? <span className="ptag ptag-open">{p.startDate ? `Υποβολές από ${p.startDate}` : 'Αναμένεται ανακοίνωση'}</span>
+                    : p.deadline ? p.deadline : <span className="ptag ptag-open">Ανοιχτή πρόσκληση</span>}</dd>
                   {p.region && <><dt>Περιοχή</dt><dd>{p.region}</dd></>}
                   {p.durationMonths != null && <><dt>Διάρκεια</dt><dd>{p.durationMonths} μήνες</dd></>}
                 </dl>
-                <EligibilityCta size="lg" className="btn-block">Δείτε αν δικαιούστε</EligibilityCta>
-                <p className="sum-note">Δωρεάν έλεγχος — απάντηση σε μία εργάσιμη.</p>
+                <EligibilityCta size="lg" className="btn-block" mode={p.upcoming ? 'notify' : 'check'}>{p.upcoming ? 'Ενημερωθείτε πρώτοι' : 'Δείτε αν δικαιούστε'}</EligibilityCta>
+                <p className="sum-note">{p.upcoming ? 'Σας ειδοποιούμε μόλις ανοίξουν οι υποβολές.' : 'Δωρεάν έλεγχος — απάντηση σε μία εργάσιμη.'}</p>
               </div>
             </aside>
           </div>

@@ -95,11 +95,11 @@ const FALLBACK_IMAGES = [
   `${WWA_CDN}/photo-ecommerce.webp`, `${WWA_CDN}/photo-cosmetics.webp`, `${WWA_CDN}/photo-consulting.webp`,
 ]
 
-export async function listPublicPrograms(): Promise<PublicProgramCard[]> {
+async function listCards(status: 'ACTIVE' | 'UPCOMING'): Promise<PublicProgramCard[]> {
   // Μόνο ανοιχτές προσκλήσεις: όσες έχουν περασμένη προθεσμία υποβολών δεν προβάλλονται ως «ενεργές».
   const today = new Date(new Date().toISOString().slice(0, 10))
   const rows = await prisma.program.findMany({
-    where: { status: 'ACTIVE', hiddenFromSite: false, OR: [{ submissionEnd: null }, { submissionEnd: { gte: today } }] },
+    where: { status, hiddenFromSite: false, OR: [{ submissionEnd: null }, { submissionEnd: { gte: today } }] },
     // Σειρά που όρισε το γραφείο (drag & drop)· όσα δεν έχουν σειρά ακολουθούν, νεότερα πρώτα.
     orderBy: [{ publicOrder: { sort: 'asc', nulls: 'last' } }, { updatedAt: 'desc' }],
     select: {
@@ -123,7 +123,8 @@ export async function listPublicPrograms(): Promise<PublicProgramCard[]> {
       budget,
       rate,
       deadline: p.submissionEnd ? dateFmt.format(p.submissionEnd) : null,
-      deadlineOpen: !p.submissionEnd,
+      // «Ανοιχτή πρόσκληση» μόνο για ενεργά· στα αναμενόμενα το badge «Αναμένεται» τα λέει όλα.
+      deadlineOpen: !p.submissionEnd && status === 'ACTIVE',
       region: shortRegion(cms?.regionText, p.regions.map(r => r.name), p._count.regions),
       image: p.imageUrl || FALLBACK_IMAGES[i % FALLBACK_IMAGES.length],
       heroTitle: cms?.heroTitle || p.title,
@@ -133,6 +134,12 @@ export async function listPublicPrograms(): Promise<PublicProgramCard[]> {
   }
   return out
 }
+
+/** Ενεργές προκηρύξεις (δέχονται αιτήσεις τώρα). */
+export const listPublicPrograms = (): Promise<PublicProgramCard[]> => listCards('ACTIVE')
+
+/** Αναμενόμενα: προδημοσιεύσεις/οδηγοί που δημοσίευσε το γραφείο πριν ανοίξουν οι υποβολές. */
+export const listPublicUpcomingPrograms = (): Promise<PublicProgramCard[]> => listCards('UPCOMING')
 
 export type PublicProgramDetail = {
   id: string
@@ -154,14 +161,18 @@ export type PublicProgramDetail = {
   updatedIso: string
   regions: string[]
   summary: string | null
+  /** Αναμενόμενο (υποβολές δεν άνοιξαν) — η σελίδα δεν υπόσχεται ανοιχτή πρόσκληση. */
+  upcoming: boolean
+  /** Έναρξη υποβολών, όταν είναι γνωστή (κυρίως για τα αναμενόμενα). */
+  startDate: string | null
 }
 
 export async function getPublicProgramBySlug(slug: string): Promise<PublicProgramDetail | null> {
   const p = await prisma.program.findFirst({
-    where: { publicSlug: slug, status: 'ACTIVE', hiddenFromSite: false },
+    where: { publicSlug: slug, status: { in: ['ACTIVE', 'UPCOMING'] }, hiddenFromSite: false },
     select: {
-      id: true, title: true, summary: true, publicSlug: true, imageUrl: true, cmsContent: true, updatedAt: true,
-      totalBudget: true, fundingRate: true, durationMonths: true, submissionEnd: true,
+      id: true, title: true, summary: true, publicSlug: true, imageUrl: true, cmsContent: true, updatedAt: true, status: true,
+      totalBudget: true, fundingRate: true, durationMonths: true, submissionEnd: true, submissionStart: true,
       regions: { select: { name: true }, take: 13 },
       _count: { select: { regions: true } },
     },
@@ -178,7 +189,7 @@ export async function getPublicProgramBySlug(slug: string): Promise<PublicProgra
     amount,
     amountNote,
     deadline: p.submissionEnd ? dateFmt.format(p.submissionEnd) : null,
-    deadlineOpen: !p.submissionEnd,
+    deadlineOpen: !p.submissionEnd && p.status === 'ACTIVE',
     region: shortRegion(cms?.regionText, p.regions.map(r => r.name), p._count.regions),
     fundingRate: p.fundingRate != null ? Number(p.fundingRate) : null,
     totalBudget: p.totalBudget != null ? Number(p.totalBudget) : null,
@@ -188,6 +199,8 @@ export async function getPublicProgramBySlug(slug: string): Promise<PublicProgra
     updatedIso: p.updatedAt.toISOString(),
     regions: p.regions.map(r => r.name),
     summary: p.summary,
+    upcoming: p.status === 'UPCOMING',
+    startDate: p.submissionStart ? dateFmt.format(p.submissionStart) : null,
   }
 }
 

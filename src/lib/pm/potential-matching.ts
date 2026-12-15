@@ -21,7 +21,7 @@ function openProgramsWhere(ids?: string[]) {
   return {
     AND: [
       { OR: [{ submissionEnd: null }, { submissionEnd: { gte: today } }] },
-      { OR: [{ status: 'ACTIVE' as const }, { status: 'DRAFT' as const, OR: [{ kads: { some: {} } }, { regions: { some: {} } }] }] },
+      { OR: [{ status: 'ACTIVE' as const }, { status: 'UPCOMING' as const }, { status: 'DRAFT' as const, OR: [{ kads: { some: {} } }, { regions: { some: {} } }] }] },
     ],
     ...(ids ? { id: { in: ids } } : {}),
   }

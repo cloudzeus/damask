@@ -1218,6 +1218,8 @@ model TrdrFinancialValue {
 
 enum ProgramStatus {
   DRAFT
+  /// Αναμενόμενο (προδημοσίευση/αποδελτιωμένος οδηγός, υποβολές δεν άνοιξαν) — προβάλλεται στο site ως «Αναμένεται», ΕΚΤΟΣ των «ενεργών» παντού αλλού.
+  UPCOMING
   ACTIVE
   CLOSED
 }

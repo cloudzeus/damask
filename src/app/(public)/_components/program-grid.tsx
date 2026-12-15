@@ -1,14 +1,14 @@
-import { ProgramCard } from './program-card'
+import { ProgramCard, type ProgramStatus } from './program-card'
 import type { PublicProgramCard } from '@/lib/programs/public'
 
 /** Πλέγμα καρτών ενεργών προγραμμάτων (κοινό για κόμβους περιφερειών/κλάδων/hubs). */
-export function ProgramGrid({ programs, empty }: { programs: PublicProgramCard[]; empty: string }) {
+export function ProgramGrid({ programs, empty, status = 'active' }: { programs: PublicProgramCard[]; empty: string; status?: ProgramStatus }) {
   if (!programs.length) return <p className="r" style={{ textAlign: 'center', color: 'var(--fg-3)', maxWidth: 640, margin: '0 auto' }}>{empty}</p>
   return (
     <div className={`cards3${programs.length < 3 ? ` cards-n${programs.length}` : ''}`}>
       {programs.map(p => (
         <ProgramCard key={p.slug} image={p.image} title={p.title} description={p.summary} budget={p.budget} rate={p.rate}
-          deadline={p.deadline ?? undefined} deadlineOpen={p.deadlineOpen} region={p.region ?? undefined} status="active" href={`/programmata/${p.slug}`} />
+          deadline={p.deadline ?? undefined} deadlineOpen={p.deadlineOpen} region={p.region ?? undefined} status={status} href={`/programmata/${p.slug}`} />
       ))}
     </div>
   )

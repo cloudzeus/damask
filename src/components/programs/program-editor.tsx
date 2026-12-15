@@ -76,7 +76,7 @@ export type ProgramData = {
   minEmployeesFte: number | null
   minOperationalYears: number | null
   eligibilityNote: string | null
-  status: 'DRAFT' | 'ACTIVE' | 'CLOSED'
+  status: 'DRAFT' | 'UPCOMING' | 'ACTIVE' | 'CLOSED'
   extractStatus: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'
   errorMessage: string | null
   notes: string | null
@@ -92,7 +92,7 @@ export type ProgramData = {
   legalForms: { id: string; name: string }[]
 }
 
-const STATUS_LABELS: Record<ProgramData['status'], string> = { DRAFT: 'Πρόχειρο', ACTIVE: 'Ενεργό', CLOSED: 'Κλειστό' }
+const STATUS_LABELS: Record<ProgramData['status'], string> = { DRAFT: 'Πρόχειρο', UPCOMING: 'Αναμενόμενο', ACTIVE: 'Ενεργό', CLOSED: 'Κλειστό' }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer)
@@ -509,6 +509,7 @@ export function ProgramEditor({ program }: { program: ProgramData }) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="DRAFT">Πρόχειρο</SelectItem>
+                  <SelectItem value="UPCOMING">Αναμενόμενο</SelectItem>
                   <SelectItem value="ACTIVE">Ενεργό</SelectItem>
                   <SelectItem value="CLOSED">Κλειστό</SelectItem>
                 </SelectContent>

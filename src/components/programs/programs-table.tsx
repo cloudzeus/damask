@@ -33,6 +33,7 @@ const EXTRACT_META: Record<string, { label: string; badgeClass: string; style?: 
 
 const STATUS_META: Record<string, { label: string; badgeClass: string }> = {
   DRAFT: { label: 'Πρόχειρο', badgeClass: 'badge-pill muted' },
+  UPCOMING: { label: 'Αναμενόμενο', badgeClass: 'badge-pill info' },
   ACTIVE: { label: 'Ενεργό', badgeClass: 'badge-pill ok' },
   CLOSED: { label: 'Κλειστό', badgeClass: 'badge-pill muted' },
 }
@@ -54,11 +55,12 @@ function formatDate(iso: string | null): string {
 
 /** Διακόπτης «φαίνεται στο website» ανά πρόγραμμα (αισιόδοξη ενημέρωση). */
 function SiteSwitch({ row, onChanged }: { row: ProgramListItem; onChanged: () => void }) {
-  const [on, setOn] = useState(row.status === 'ACTIVE' && !row.hiddenFromSite)
+  const publishable = row.status === 'ACTIVE' || row.status === 'UPCOMING'
+  const [on, setOn] = useState(publishable && !row.hiddenFromSite)
   const [busy, setBusy] = useState(false)
-  const disabled = row.status !== 'ACTIVE'
+  const disabled = !publishable
   return (
-    <span className="inline-flex items-center gap-2" onClick={e => e.stopPropagation()} title={disabled ? 'Μόνο τα ενεργά προγράμματα εμφανίζονται στο website' : on ? (row.onSite ? 'Εμφανίζεται στο website' : 'Θα εμφανιστεί — η υποβολή όμως έχει λήξει') : 'Κρυφό από το website'}>
+    <span className="inline-flex items-center gap-2" onClick={e => e.stopPropagation()} title={disabled ? 'Στο website εμφανίζονται μόνο τα ενεργά και τα αναμενόμενα προγράμματα' : on ? (row.onSite ? 'Εμφανίζεται στο website' : 'Θα εμφανιστεί — η υποβολή όμως έχει λήξει') : 'Κρυφό από το website'}>
       <Switch
         checked={on && !disabled}
         disabled={disabled || busy}

@@ -7,7 +7,7 @@ import { Faq } from '../../_components/faq'
 import { AnswerBox, ProgramGrid } from '../../_components/program-grid'
 import { JsonLd, breadcrumbJsonLd } from '../../_components/json-ld'
 import { wwaPhoto } from '../../_wwa/assets'
-import { listPublicPrograms } from '@/lib/programs/public'
+import { listPublicPrograms, listPublicUpcomingPrograms } from '@/lib/programs/public'
 import { guidesMatching } from '@/lib/seo-content/hubs'
 
 export const revalidate = 3600
@@ -25,7 +25,7 @@ const FAQ = [
 ]
 
 export default async function NewPrograms2026() {
-  const [programs, guides] = await Promise.all([listPublicPrograms(), guidesMatching(['αναμενόμενα', 'Νέα προγράμματα', '2026'], 6)])
+  const [programs, upcoming, guides] = await Promise.all([listPublicPrograms(), listPublicUpcomingPrograms(), guidesMatching(['αναμενόμενα', 'Νέα προγράμματα', '2026'], 6)])
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ label: 'Προγράμματα', href: '/programmata' }, { label: 'Νέα 2026' }])} />
@@ -39,6 +39,12 @@ export default async function NewPrograms2026() {
           </AnswerBox>
           <div className="sec-head r" style={{ marginTop: 40 }}><h2>Ανοιχτά τώρα</h2></div>
           <ProgramGrid programs={programs} empty="Μόλις ανοίξει νέα πρόσκληση θα εμφανιστεί εδώ." />
+          {upcoming.length > 0 && (
+            <>
+              <div className="sec-head r" style={{ marginTop: 40 }}><h2>Αναμένονται</h2><p>Προδημοσιεύσεις και οδηγοί που έχουν ανακοινωθεί — οι υποβολές δεν έχουν ανοίξει ακόμη.</p></div>
+              <ProgramGrid programs={upcoming} status="upcoming" empty="" />
+            </>
+          )}
           {guides.length > 0 && (
             <div className="hub-links r">
               <h3>Οδηγοί για τα νέα προγράμματα</h3>

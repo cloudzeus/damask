@@ -60,7 +60,7 @@ export async function listPrograms(): Promise<ProgramListItem[]> {
     status: r.status,
     extractStatus: r.extractStatus,
     hiddenFromSite: r.hiddenFromSite,
-    onSite: r.status === 'ACTIVE' && !r.hiddenFromSite && (!r.submissionEnd || r.submissionEnd >= new Date(new Date().toISOString().slice(0, 10))),
+    onSite: (r.status === 'ACTIVE' || r.status === 'UPCOMING') && !r.hiddenFromSite && (!r.submissionEnd || r.submissionEnd >= new Date(new Date().toISOString().slice(0, 10))),
     publicOrder: r.publicOrder,
   }))
 }
@@ -70,7 +70,7 @@ export async function setProgramOnSite(id: string, visible: boolean): Promise<{ 
   const session = await requirePermission('programs.manage')
   const p = await prisma.program.findUnique({ where: { id }, select: { status: true, title: true, publicSlug: true } })
   if (!p) return { ok: false, message: 'Το πρόγραμμα δεν βρέθηκε.' }
-  if (visible && p.status !== 'ACTIVE') return { ok: false, message: 'Ενεργοποιήστε πρώτα το πρόγραμμα (κατάσταση «Ενεργό») από τη σελίδα του.' }
+  if (visible && p.status !== 'ACTIVE' && p.status !== 'UPCOMING') return { ok: false, message: 'Βάλτε πρώτα κατάσταση «Ενεργό» ή «Αναμενόμενο» από τη σελίδα του προγράμματος.' }
   // Απευθείας SQL: η ορατότητα δεν είναι αλλαγή περιεχομένου (δεν αγγίζει updatedAt/sitemap lastmod).
   await prisma.$executeRaw`UPDATE "Program" SET "hiddenFromSite" = ${!visible} WHERE "id" = ${id}`
   await logActivity('program.public_order', { userId: session.user.id, entityType: 'program', entityId: id, summary: `${visible ? 'Εμφάνιση' : 'Απόκρυψη'} στο website: ${p.title.slice(0, 80)}` })
@@ -148,7 +148,7 @@ export async function updateProgramMeta(
     minEmployeesFte?: number | null
     minOperationalYears?: number | null
     eligibilityNote?: string | null
-    status?: 'DRAFT' | 'ACTIVE' | 'CLOSED'
+    status?: 'DRAFT' | 'UPCOMING' | 'ACTIVE' | 'CLOSED'
     notes?: string | null
   },
 ): Promise<void> {
@@ -176,7 +176,8 @@ export async function updateProgramMeta(
   revalidatePath(`/programs/${id}`)
   revalidatePath('/', 'layout') // δημόσιο site: προγράμματα/κόμβοι/προθεσμίες
   // Δυνητικά προγράμματα: έλεγχος όλων των πελατών για αυτό το πρόγραμμα (στο παρασκήνιο, μετά την απάντηση).
-  if (input.status === 'ACTIVE' || (input.status === undefined && before?.status === 'ACTIVE')) {
+  const live = (st: string | null | undefined) => st === 'ACTIVE' || st === 'UPCOMING'
+  if (live(input.status) || (input.status === undefined && live(before?.status))) {
     const announce = input.status === 'ACTIVE' && before?.status !== 'ACTIVE'
     after(async () => {
       const { matchProgramForAllCustomers } = await import('@/lib/pm/potential-matching')

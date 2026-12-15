@@ -6,8 +6,8 @@ import { ProgramCard } from '../_components/program-card'
 import { EligibilityCta } from '../_components/eligibility-cta'
 import { Faq, type FaqItem } from '../_components/faq'
 import { wwaPhoto } from '../_wwa/assets'
-import { listPublicPrograms } from '@/lib/programs/public'
-import { AnswerBox } from '../_components/program-grid'
+import { listPublicPrograms, listPublicUpcomingPrograms } from '@/lib/programs/public'
+import { AnswerBox, ProgramGrid } from '../_components/program-grid'
 import { listDeadlines, nProgramms, rateRangeText } from '@/lib/seo-content/hubs'
 import { HubExplorer } from '../_components/hub-explorer'
 import { JsonLd, itemListJsonLd } from '../_components/json-ld'
@@ -27,7 +27,7 @@ const FAQS: FaqItem[] = [
 ]
 
 export default async function ProgrammataPage() {
-  const [programs, deadlines] = await Promise.all([listPublicPrograms(), listDeadlines()])
+  const [programs, upcoming, deadlines] = await Promise.all([listPublicPrograms(), listPublicUpcomingPrograms(), listDeadlines()])
   const next = deadlines.find(d => d.deadline)
   const n = programs.length
   const rateRange = rateRangeText(programs.map(p => p.rate))
@@ -89,11 +89,24 @@ export default async function ProgrammataPage() {
         </div>
       </section>
 
+      {upcoming.length > 0 && (
+        <section lang="el">
+          <div className="wrap">
+            <div className="sec-head r">
+              <span className="eyebrow"><span className="idx">02</span>Προδημοσιεύσεις</span>
+              <h2>Αναμενόμενα προγράμματα</h2>
+              <p>Δεν δέχονται ακόμη αιτήσεις. Προετοιμαστείτε από τώρα για να υποβάλετε από την πρώτη ημέρα.</p>
+            </div>
+            <ProgramGrid programs={upcoming} status="upcoming" empty="" />
+          </div>
+        </section>
+      )}
+
       <NotifyBanner />
 
-      <HubExplorer idx="02" />
+      <HubExplorer idx={upcoming.length > 0 ? '03' : '02'} />
 
-      <Faq items={FAQS} idx="03" subtitle="Τα πιο συχνά ερωτήματα για τα ενεργά προγράμματα." />
+      <Faq items={FAQS} idx={upcoming.length > 0 ? '04' : '03'} subtitle="Τα πιο συχνά ερωτήματα για τα ενεργά προγράμματα." />
     </>
   )
 }
