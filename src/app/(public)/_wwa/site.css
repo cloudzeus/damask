@@ -98,6 +98,30 @@ section.hero { display: block; grid-template-columns: none; gap: 0; padding: 0; 
 .hero .banner > .hero-slides { position: absolute; inset: 0; z-index: 0; will-change: transform; }
 .hero-slides > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; opacity: 0; }
 .hero-slides > img.on { opacity: 1; }
+/* Video banner (Remotion) στο hero: πάνω από το poster img, ίδιο κάδρο. */
+.hero-slides > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+@media (prefers-reduced-motion: reduce) { .hero-slides > video { display: none; } }
+/* Video hero: το περιεχόμενο κάθεται χαμηλά-αριστερά με gradient μόνο στη βάση,
+   ώστε το animated περιεχόμενο του video (τίτλοι, ποσά) να μένει ορατό. */
+.hero .banner.has-video { align-items: flex-end; }
+.hero .banner.has-video::before { background: linear-gradient(180deg, rgba(0,0,34,.22) 0%, rgba(0,0,34,0) 28%, rgba(0,0,34,0) 50%, rgba(0,0,34,.55) 78%, rgba(0,0,34,.94) 100%); }
+.hero .banner.has-video .content { padding: 48px 0 44px; max-width: 760px; }
+.hero .banner.has-video .hero-title { font-size: clamp(1.375rem, 2.1vw, 1.75rem); }
+.hero .banner.has-video .content > p:not(.hero-title) { display: none; }
+.hero .banner.has-video .tag { margin-bottom: 12px; }
+.hero .banner.has-video .actions { margin-top: 18px; }
+
+/* ── AI SKILLS landing (/programmata/ai-skills) ── */
+.ais-banner { min-height: 460px; }
+.ais-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-6); }
+.ais-cat { background: #fff; border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: 24px; box-shadow: var(--elev-1); display: grid; gap: 4px; align-content: start; }
+.ais-cat .who { font-size: 13px; color: var(--fg-3); }
+.ais-cat h3 { font-size: 17px; margin: 0; }
+.ais-cat .amt { font-family: var(--font-display); font-weight: 700; font-size: 30px; letter-spacing: -.02em; line-height: 1.05; color: var(--success-500); font-variant-numeric: tabular-nums; margin-top: 10px; }
+.ais-cat .amt small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 13px; letter-spacing: 0; color: var(--fg-3); margin-top: 4px; }
+.ais-cat .py { font-size: 14px; color: var(--fg-2); margin-top: 8px; }
+.ais-video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-xl); background: var(--wwa-navy-950); box-shadow: var(--elev-3); }
+@media (max-width: 900px) { .ais-cats { grid-template-columns: 1fr; } }
 /* quick strip κάτω από το hero (nova: "feature blocks") */
 .strip { background: #fff; border-bottom: 1px solid var(--border-subtle); }
 .strip .wrap { display: grid; grid-template-columns: repeat(4, 1fr); }

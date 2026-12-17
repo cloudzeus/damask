@@ -6,7 +6,7 @@ import { EligibilityCta } from './eligibility-cta'
  * email, ρητή συναίνεση). Χρώματα από τις «κορδέλες» του λογότυπου, πάνω σε navy — δεξιά ένα ΕΝΔΕΙΚΤΙΚΟ
  * παράδειγμα ειδοποίησης ώστε να φαίνεται τι θα λάβει ο χρήστης.
  */
-export function NotifyBanner({ title = 'Μη χάσετε το επόμενο πρόγραμμα', compact = false }: { title?: string; compact?: boolean }) {
+export function NotifyBanner({ title = 'Μη χάσετε το επόμενο πρόγραμμα', lead, compact = false }: { title?: string; lead?: string; compact?: boolean }) {
   return (
     <section lang="el" className={`notifyb-sec${compact ? ' is-compact' : ''}`} aria-labelledby="notifyb-t">
       <div className="wrap">
@@ -15,7 +15,9 @@ export function NotifyBanner({ title = 'Μη χάσετε το επόμενο π
           <div className="notifyb-body">
             <span className="notifyb-eyebrow"><span className="dot" aria-hidden />Ειδοποιήσεις νέων προγραμμάτων</span>
             <h2 id="notifyb-t">{title}</h2>
-            <p>Αφήστε ΑΦΜ, email και τηλέφωνο. Μόλις ανοίξει πρόγραμμα που ταιριάζει στον ΚΑΔ και την περιοχή της επιχείρησής σας, σας ειδοποιούμε <b>πρώτους</b> — πριν τρέξουν οι προθεσμίες.</p>
+            {lead
+              ? <p>{lead}</p>
+              : <p>Αφήστε ΑΦΜ, email και τηλέφωνο. Μόλις ανοίξει πρόγραμμα που ταιριάζει στον ΚΑΔ και την περιοχή της επιχείρησής σας, σας ειδοποιούμε <b>πρώτους</b> — πριν τρέξουν οι προθεσμίες.</p>}
             <ul className="notifyb-checks">
               <li><LuCheck aria-hidden />Δωρεάν, χωρίς δέσμευση</li>
               <li><LuCheck aria-hidden />Μόνο ό,τι σας αφορά</li>

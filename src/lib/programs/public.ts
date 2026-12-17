@@ -86,6 +86,8 @@ export type PublicProgramCard = {
   heroTitle: string              // για το hero της αρχικής (πιο πρόσφατο πρόγραμμα)
   heroSubtitle: string
   heroAmount: string             // για το hero — €, αλλιώς %
+  upcoming: boolean              // UPCOMING: υποβολές δεν άνοιξαν ακόμη
+  startDate: string | null       // έναρξη υποβολών (κυρίως για αναμενόμενα)
 }
 
 // CDN (Media Gallery «WWA — Δημόσιο site») — βλ. app/(public)/_wwa/assets.ts
@@ -104,7 +106,7 @@ async function listCards(status: 'ACTIVE' | 'UPCOMING'): Promise<PublicProgramCa
     orderBy: [{ publicOrder: { sort: 'asc', nulls: 'last' } }, { updatedAt: 'desc' }],
     select: {
       id: true, title: true, summary: true, publicSlug: true, imageUrl: true, cmsContent: true,
-      totalBudget: true, fundingRate: true, submissionEnd: true,
+      totalBudget: true, fundingRate: true, submissionEnd: true, submissionStart: true,
       regions: { select: { name: true }, take: 4 },
       _count: { select: { regions: true } },
     },
@@ -130,6 +132,8 @@ async function listCards(status: 'ACTIVE' | 'UPCOMING'): Promise<PublicProgramCa
       heroTitle: cms?.heroTitle || p.title,
       heroSubtitle: cms?.heroSubtitle || cms?.cardSummary || p.summary || '',
       heroAmount: budget || rate || '',
+      upcoming: status === 'UPCOMING',
+      startDate: p.submissionStart ? dateFmt.format(p.submissionStart) : null,
     })
   }
   return out

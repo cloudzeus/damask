@@ -8,7 +8,7 @@ import { ProgramCard, type ProgramCardData } from './_components/program-card'
 import { Faq, type FaqItem } from './_components/faq'
 import { EligibilityCta } from './_components/eligibility-cta'
 import { wwaPhoto, wwaPageImage } from './_wwa/assets'
-import { listPublicPrograms } from '@/lib/programs/public'
+import { listPublicPrograms, listPublicUpcomingPrograms } from '@/lib/programs/public'
 import { hubCounts, programsByFamily } from '@/lib/seo-content/hubs'
 import { PostMeta } from './_components/post-meta'
 import { listPublishedPosts } from '@/lib/cms/public-posts'
@@ -41,6 +41,16 @@ const FALLBACK_PROGRAMS: ProgramCardData[] = [
   },
 ]
 
+// Video banner (Remotion render → Bunny CDN) ανά πρόγραμμα-ναυαρχίδα του hero.
+// Όταν το featured πρόγραμμα έχει video, παίζει αντί για την εναλλαγή φωτογραφιών.
+const HERO_VIDEOS: Record<string, { mp4: string; webm: string; poster: string }> = {
+  'ai-skills': {
+    mp4: 'https://damask-1.b-cdn.net/media/videos/Wwa-AiSkills-16x9-720-a15fe05099.mp4',
+    webm: 'https://damask-1.b-cdn.net/media/videos/Wwa-AiSkills-16x9-720-98f5edb838.webm',
+    poster: 'https://damask-1.b-cdn.net/media/videos/Wwa-AiSkills-16x9-720-poster-350ea65239.jpg',
+  },
+}
+
 const FAQS: FaqItem[] = [
   { q: 'Τι είναι το ΕΣΠΑ και ποιος δικαιούται επιδότηση;', a: 'Το ΕΣΠΑ 2021–2027 είναι το βασικό πλαίσιο ευρωπαϊκής χρηματοδότησης για την Ελλάδα. Επιδότηση μπορούν να λάβουν υφιστάμενες και υπό ίδρυση επιχειρήσεις, ανάλογα με τους όρους κάθε προκήρυξης: μέγεθος, ΚΑΔ, περιφέρεια, έτη λειτουργίας και ύψος επένδυσης.' },
   { q: 'Πώς μαθαίνω αν η επιχείρησή μου είναι επιλέξιμη;', a: 'Με τον δωρεάν έλεγχο επιλεξιμότητας της WWA. Στέλνετε επωνυμία, ΚΑΔ, έτος έναρξης και περιοχή και σε μία εργάσιμη σας λέμε ποια προγράμματα σας αφορούν και με τι ποσοστό ενίσχυσης.' },
@@ -54,41 +64,61 @@ const check = (
 )
 
 export default async function HomePage() {
-  const [active, counts, fam] = await Promise.all([listPublicPrograms(), hubCounts(), programsByFamily()])
+  const [active, upcoming, counts, fam] = await Promise.all([listPublicPrograms(), listPublicUpcomingPrograms(), hubCounts(), programsByFamily()])
   // Στην αρχική: τα 3 που λήγουν πιο σύντομα (πιο χρήσιμα για τον επισκέπτη) — όσα δεν έχουν ημερομηνία στο τέλος.
   const toTime = (d: string | null) => { const m = d?.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : Infinity }
   const soonest = [...active].sort((a, b) => toTime(a.deadline) - toTime(b.deadline))
   const topSectors = counts.sectors.filter(x => x.total > 0).sort((a, b) => b.total - a.total).slice(0, 3)
-  const programCards: ProgramCardData[] = active.length
-    ? soonest.slice(0, 3).map(p => ({
-        image: p.image, title: p.title, description: p.summary, budget: p.budget, rate: p.rate,
-        deadline: p.deadline ?? undefined, deadlineOpen: p.deadlineOpen, region: p.region ?? undefined,
-        status: 'active' as const, isNew: false, href: `/programmata/${p.slug}`,
-      }))
+  // Έμφαση πάντα σε αναμενόμενα + ανοιχτά: πρώτα τα αναμενόμενα (ετοιμασία πριν ανοίξουν),
+  // μετά όσα λήγουν πιο σύντομα — έως 6 κάρτες συνολικά.
+  const toCard = (p: (typeof active)[number], status: 'active' | 'upcoming', isNew = false): ProgramCardData => ({
+    image: p.image, title: p.title, description: p.summary, budget: p.budget, rate: p.rate,
+    deadline: p.deadline ?? undefined, deadlineOpen: p.deadlineOpen, region: p.region ?? undefined,
+    status, isNew, href: `/programmata/${p.slug}`,
+  })
+  const programCards: ProgramCardData[] = active.length || upcoming.length
+    ? [
+        ...upcoming.slice(0, 3).map((p, i) => toCard(p, 'upcoming', i === 0)),
+        ...soonest.slice(0, Math.max(3, 6 - Math.min(upcoming.length, 3))).map(p => toCard(p, 'active')),
+      ].slice(0, 6)
     : FALLBACK_PROGRAMS
   const news = await listPublishedPosts(3, { press: false })
-  const featured = active[0] ?? null
-  const heroSlides = [...new Set([featured?.image, wwaPhoto('team'), wwaPhoto('manufacturing'), wwaPhoto('consulting'), wwaPhoto('hotel')].filter(Boolean) as string[])].slice(0, 4)
+  // Hero: το πιο πρόσφατο αναμενόμενο προηγείται (προλαβαίνουμε τις υποβολές), αλλιώς το πρώτο ενεργό.
+  const featured = upcoming[0] ?? active[0] ?? null
+  const heroVideo = featured ? HERO_VIDEOS[featured.slug] ?? null : null
+  const heroSlides = heroVideo
+    ? [featured!.image]
+    : [...new Set([featured?.image, wwaPhoto('team'), wwaPhoto('manufacturing'), wwaPhoto('consulting'), wwaPhoto('hotel')].filter(Boolean) as string[])].slice(0, 4)
   const heroDeadline = featured
-    ? (featured.deadline ? `υποβολές έως ${featured.deadline}` : featured.deadlineOpen ? 'ανοιχτή πρόσκληση' : 'ενεργό πρόγραμμα')
+    ? featured.upcoming
+      ? (featured.startDate ? `υποβολές από ${featured.startDate}` : 'αναμένεται')
+      : (featured.deadline ? `υποβολές έως ${featured.deadline}` : featured.deadlineOpen ? 'ανοιχτή πρόσκληση' : 'ενεργό πρόγραμμα')
     : null
   return (
     <>
       {/* HERO */}
       <section lang="el" className="hero" id="top">
-        <div className="banner">
+        <div className={heroVideo ? 'banner has-video' : 'banner'}>
           {/* Εναλλαγή φωτογραφιών (GSAP crossfade) — η πρώτη φαίνεται και χωρίς JS. */}
           <div className="hero-slides" aria-hidden>
             {heroSlides.map((src, i) => <Pic key={src} src={src} alt="" className={i === 0 ? 'on' : undefined} fetchPriority={i === 0 ? 'high' : undefined} loading={i === 0 ? 'eager' : 'lazy'} />)}
+            {heroVideo && (
+              <video autoPlay muted loop playsInline preload="metadata" poster={heroVideo.poster}>
+                <source src={heroVideo.webm} type="video/webm" />
+                <source src={heroVideo.mp4} type="video/mp4" />
+              </video>
+            )}
           </div>
           {featured ? (
             <div className="wrap"><div className="content">
               <h1 className="hero-kicker">Σύμβουλοι ΕΣΠΑ &amp; Επιδοτήσεων για επιχειρήσεις</h1>
-              <span className="tag">Πιο πρόσφατο πρόγραμμα · {heroDeadline}</span>
+              <span className="tag">{featured.upcoming ? 'Αναμενόμενο πρόγραμμα' : 'Πιο πρόσφατο πρόγραμμα'} · {heroDeadline}</span>
               <p className="hero-title" data-typewrite>{featured.heroTitle} <span style={{ color: 'var(--wwa-cyan-400)' }}>{featured.heroAmount}</span></p>
               <p>{featured.heroSubtitle}</p>
               <div className="actions">
-                <EligibilityCta size="lg">Δείτε αν δικαιούστε</EligibilityCta>
+                {featured.upcoming
+                  ? <EligibilityCta size="lg" mode="notify">Εκδήλωση ενδιαφέροντος</EligibilityCta>
+                  : <EligibilityCta size="lg">Δείτε αν δικαιούστε</EligibilityCta>}
                 <Button href={`/programmata/${featured.slug}`} size="lg" variant="inverse-outline">Δείτε το πρόγραμμα</Button>
               </div>
             </div></div>
@@ -104,9 +134,11 @@ export default async function HomePage() {
               </div>
             </div></div>
           )}
-          <div className="dots" role="group" aria-label="Φωτογραφίες">
-            {heroSlides.map((src, i) => <button key={src} type="button" data-hero-dot className={i === 0 ? 'on' : undefined} aria-pressed={i === 0} aria-label={`Φωτογραφία ${i + 1} από ${heroSlides.length}`} />)}
-          </div>
+          {!heroVideo && (
+            <div className="dots" role="group" aria-label="Φωτογραφίες">
+              {heroSlides.map((src, i) => <button key={src} type="button" data-hero-dot className={i === 0 ? 'on' : undefined} aria-pressed={i === 0} aria-label={`Φωτογραφία ${i + 1} από ${heroSlides.length}`} />)}
+            </div>
+          )}
         </div>
         <div className="strip"><div className="wrap">
           <div className="item">{check}<div><b>Εμπειρία σε 2.500+ σχέδια</b><span>με εγκρίσεις 98–100%</span></div></div>
@@ -119,7 +151,7 @@ export default async function HomePage() {
       {/* PROGRAMS */}
       <section lang="el" className="programs alt" id="programs">
         <div className="wrap">
-          <div className="sec-head r"><span className="eyebrow"><span className="idx">01</span>ΕΣΠΑ · Αναπτυξιακός · LEADER</span><h2>Λήγουν σύντομα</h2><p>Τα προγράμματα με την πιο κοντινή προθεσμία — από {active.length} ανοιχτά για επιχειρήσεις. Δείτε σε λίγα λεπτά αν η επιχείρησή σας είναι επιλέξιμη.</p></div>
+          <div className="sec-head r"><span className="eyebrow"><span className="idx">01</span>ΕΣΠΑ · Αναπτυξιακός · LEADER</span><h2>{upcoming.length > 0 ? 'Αναμενόμενα και ανοιχτά προγράμματα' : 'Λήγουν σύντομα'}</h2><p>{upcoming.length > 0 ? `Πρώτα όσα αναμένονται — όποιος ετοιμάσει φάκελο νωρίς κερδίζει στη συγκριτική αξιολόγηση — και μετά όσα λήγουν πιο σύντομα από τα ${active.length} ανοιχτά.` : `Τα προγράμματα με την πιο κοντινή προθεσμία — από ${active.length} ανοιχτά για επιχειρήσεις. Δείτε σε λίγα λεπτά αν η επιχείρησή σας είναι επιλέξιμη.`}</p></div>
           {/* Γρήγορη πλοήγηση: πραγματικοί σύνδεσμοι σε κόμβους κλάδου/περιοχής (όχι «ψεύτικα» φίλτρα). */}
           <nav className="toolbar r" aria-label="Προγράμματα ανά κλάδο">
             {/* Μόνο σελίδες με πραγματικά προγράμματα, με πλήθος — ποτέ σύνδεσμος σε άδειο κόμβο. */}
