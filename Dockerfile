@@ -21,11 +21,12 @@ RUN npx prisma generate && npm run build
 FROM node:22-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production
-# pg_dump/pg_restore για τα daily DB backups (src/lib/backup.ts) — ταιριάζει με τον
-# επαληθευμένο live server (PostgreSQL 16.14). Χωρίς αυτό, resolvePgBinary() πέφτει
-# στο bare "pg_dump"/"pg_restore" που δεν υπάρχει καθόλου στο image → κάθε backup
-# αποτυγχάνει με φιλικό ελληνικό ENOENT μήνυμα (βλ. runBackup) αλλά ποτέ δεν τρέχει.
-RUN apk add --no-cache postgresql16-client
+# pg_dump/pg_restore για τα daily DB backups (src/lib/backup.ts) — server PostgreSQL 16,
+# νεότερο pg_dump διαβάζει παλαιότερο server. Το node:22-alpine αλλάζει Alpine release
+# (το 3.22 δεν έχει πια postgresql16-client), οπότε δοκιμάζουμε 16 → 17 → γενικό.
+RUN apk add --no-cache postgresql16-client \
+  || apk add --no-cache postgresql17-client \
+  || apk add --no-cache postgresql-client
 # Prisma CLI (ίδια έκδοση με το project) για αυτόματο `migrate deploy` στην εκκίνηση —
 # το standalone output δεν περιέχει το CLI. Μένει απομονωμένο στο /opt/migrate.
 COPY package.json /tmp/app-package.json
