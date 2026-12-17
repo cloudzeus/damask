@@ -41,16 +41,6 @@ const FALLBACK_PROGRAMS: ProgramCardData[] = [
   },
 ]
 
-// Video banner (Remotion render → Bunny CDN) ανά πρόγραμμα-ναυαρχίδα του hero.
-// Όταν το featured πρόγραμμα έχει video, παίζει αντί για την εναλλαγή φωτογραφιών.
-const HERO_VIDEOS: Record<string, { mp4: string; webm: string; poster: string }> = {
-  'ai-skills': {
-    mp4: 'https://damask-1.b-cdn.net/media/videos/Wwa-AiSkills-16x9-720-a15fe05099.mp4',
-    webm: 'https://damask-1.b-cdn.net/media/videos/Wwa-AiSkills-16x9-720-98f5edb838.webm',
-    poster: 'https://damask-1.b-cdn.net/media/videos/Wwa-AiSkills-16x9-720-poster-350ea65239.jpg',
-  },
-}
-
 const FAQS: FaqItem[] = [
   { q: 'Τι είναι το ΕΣΠΑ και ποιος δικαιούται επιδότηση;', a: 'Το ΕΣΠΑ 2021–2027 είναι το βασικό πλαίσιο ευρωπαϊκής χρηματοδότησης για την Ελλάδα. Επιδότηση μπορούν να λάβουν υφιστάμενες και υπό ίδρυση επιχειρήσεις, ανάλογα με τους όρους κάθε προκήρυξης: μέγεθος, ΚΑΔ, περιφέρεια, έτη λειτουργίας και ύψος επένδυσης.' },
   { q: 'Πώς μαθαίνω αν η επιχείρησή μου είναι επιλέξιμη;', a: 'Με τον δωρεάν έλεγχο επιλεξιμότητας της WWA. Στέλνετε επωνυμία, ΚΑΔ, έτος έναρξης και περιοχή και σε μία εργάσιμη σας λέμε ποια προγράμματα σας αφορούν και με τι ποσοστό ενίσχυσης.' },
@@ -85,10 +75,7 @@ export default async function HomePage() {
   const news = await listPublishedPosts(3, { press: false })
   // Hero: το πιο πρόσφατο αναμενόμενο προηγείται (προλαβαίνουμε τις υποβολές), αλλιώς το πρώτο ενεργό.
   const featured = upcoming[0] ?? active[0] ?? null
-  const heroVideo = featured ? HERO_VIDEOS[featured.slug] ?? null : null
-  const heroSlides = heroVideo
-    ? [featured!.image]
-    : [...new Set([featured?.image, wwaPhoto('team'), wwaPhoto('manufacturing'), wwaPhoto('consulting'), wwaPhoto('hotel')].filter(Boolean) as string[])].slice(0, 4)
+  const heroSlides = [...new Set([featured?.image, wwaPhoto('team'), wwaPhoto('manufacturing'), wwaPhoto('consulting'), wwaPhoto('hotel')].filter(Boolean) as string[])].slice(0, 4)
   const heroDeadline = featured
     ? featured.upcoming
       ? (featured.startDate ? `υποβολές από ${featured.startDate}` : 'αναμένεται')
@@ -98,16 +85,10 @@ export default async function HomePage() {
     <>
       {/* HERO */}
       <section lang="el" className="hero" id="top">
-        <div className={heroVideo ? 'banner has-video' : 'banner'}>
+        <div className="banner">
           {/* Εναλλαγή φωτογραφιών (GSAP crossfade) — η πρώτη φαίνεται και χωρίς JS. */}
           <div className="hero-slides" aria-hidden>
             {heroSlides.map((src, i) => <Pic key={src} src={src} alt="" className={i === 0 ? 'on' : undefined} fetchPriority={i === 0 ? 'high' : undefined} loading={i === 0 ? 'eager' : 'lazy'} />)}
-            {heroVideo && (
-              <video autoPlay muted loop playsInline preload="metadata" poster={heroVideo.poster}>
-                <source src={heroVideo.webm} type="video/webm" />
-                <source src={heroVideo.mp4} type="video/mp4" />
-              </video>
-            )}
           </div>
           {featured ? (
             <div className="wrap"><div className="content">
@@ -134,11 +115,9 @@ export default async function HomePage() {
               </div>
             </div></div>
           )}
-          {!heroVideo && (
-            <div className="dots" role="group" aria-label="Φωτογραφίες">
-              {heroSlides.map((src, i) => <button key={src} type="button" data-hero-dot className={i === 0 ? 'on' : undefined} aria-pressed={i === 0} aria-label={`Φωτογραφία ${i + 1} από ${heroSlides.length}`} />)}
-            </div>
-          )}
+          <div className="dots" role="group" aria-label="Φωτογραφίες">
+            {heroSlides.map((src, i) => <button key={src} type="button" data-hero-dot className={i === 0 ? 'on' : undefined} aria-pressed={i === 0} aria-label={`Φωτογραφία ${i + 1} από ${heroSlides.length}`} />)}
+          </div>
         </div>
         <div className="strip"><div className="wrap">
           <div className="item">{check}<div><b>Εμπειρία σε 2.500+ σχέδια</b><span>με εγκρίσεις 98–100%</span></div></div>
